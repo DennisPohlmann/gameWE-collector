@@ -354,7 +354,7 @@ func monitor(ctx context.Context, srv func() stats.Server, cfg MonitorConfig, de
 		}
 		return c
 	}
-	noPassword := errors.New("no rcon_password in hlstats_Servers: status and logaddress skipped")
+	errNoRcon := errors.New("no rcon_password in hlstats_Servers: status and logaddress skipped")
 	var httpAdd httpAddState
 	for {
 		select {
@@ -363,7 +363,7 @@ func monitor(ctx context.Context, srv func() stats.Server, cfg MonitorConfig, de
 		case <-statusT.C:
 			c := client()
 			if c == nil {
-				report("status", noPassword)
+				report("status", errNoRcon)
 				statusT.Reset(MonitorInterval)
 				continue
 			}
@@ -396,7 +396,7 @@ func monitor(ctx context.Context, srv func() stats.Server, cfg MonitorConfig, de
 			c := client()
 			if c == nil {
 				if !cfg.Status {
-					report("status", noPassword)
+					report("status", errNoRcon)
 				}
 				continue
 			}

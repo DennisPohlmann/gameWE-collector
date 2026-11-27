@@ -497,8 +497,10 @@ func isListPage(html string) bool {
 func HasSteamIDs(html string) bool { return reSteam2.MatchString(html) }
 
 var (
-	reSteam2     = regexp.MustCompile(`STEAM_[0-5]:([01]):(\d{1,10})`)
-	reProfile    = regexp.MustCompile(`steamcommunity\.com/profiles/(7656119\d{10})`)
+	reSteam2 = regexp.MustCompile(`STEAM_[0-5]:([01]):(\d{1,10})`)
+	// The host as a whole word (not notsteamcommunity.com); the ^ also tells CodeQL
+	// (go/regex/missing-regexp-anchor) that the match is bounded.
+	reProfile    = regexp.MustCompile(`(?:^|[^a-z0-9-])steamcommunity\.com/profiles/(7656119\d{10})`)
 	reState      = regexp.MustCompile(`data-state="([a-z]+)"`)
 	reNewReason  = regexp.MustCompile(`<td class="text-muted truncate"[^>]*?(?:title="([^"]*)")?[^>]*>([\s\S]*?)</td>`)
 	reNewName    = regexp.MustCompile(`ban-player-cell__name"[^>]*>([\s\S]*?)</a>`)

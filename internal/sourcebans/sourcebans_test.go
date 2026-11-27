@@ -312,3 +312,19 @@ func TestLookup(t *testing.T) {
 		t.Errorf("private address: %v", err)
 	}
 }
+
+func TestSteamOfProfileLink(t *testing.T) {
+	for in, want := range map[string]string{
+		`<a href="http://steamcommunity.com/profiles/76561197960290419">`:      "76561197960290419",
+		`<a href="https://steamcommunity.com/profiles/76561197960290419">`:     "76561197960290419",
+		`<a href="//steamcommunity.com/profiles/76561197960290419">`:           "76561197960290419",
+		`steamcommunity.com/profiles/76561197960290419`:                        "76561197960290419",
+		`<td>steamcommunity.com/profiles/76561197960290419</td>`:               "76561197960290419",
+		`<a href="https://www.steamcommunity.com/profiles/76561197960290419">`: "76561197960290419",
+		`notsteamcommunity.com/profiles/76561197960290419x`:                    "",
+	} {
+		if got := steamOf(in); got != want {
+			t.Errorf("steamOf(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
