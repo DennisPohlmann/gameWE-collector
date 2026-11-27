@@ -217,13 +217,14 @@ func PurgeTables(dialect string) ([]string, error) {
 var purgeChunk int64 = 20_000 // a var for the tests
 
 // purgeStmt deletes up to purgeChunk events before ? from the table q
-// (quoted). PostgreSQL has no DELETE ... LIMIT: it picks the rows by ctid.
+// (quoted). PostgreSQL has no DELETE ... LIMIT: it picks the rows by ctid
+// (= ANY(ARRAY(...)) plans as a TID scan, IN (SELECT ...) as a join).
 func purgeStmt(dialect, q string) string {
 	switch dialect {
 	case schema.MSSQL:
 		return fmt.Sprintf("DELETE TOP (%d) FROM %s WHERE timestamp_id < ?", purgeChunk, q)
 	case schema.Postgres:
-		return fmt.Sprintf("DELETE FROM %s WHERE ctid IN (SELECT ctid FROM %s WHERE timestamp_id < ? LIMIT %d)", q, q, purgeChunk)
+		return fmt.Sprintf("DELETE FROM %s WHERE ctid = ANY(ARRAY(SELECT ctid FROM %s WHERE timestamp_id < ? LIMIT %d))", q, q, purgeChunk)
 	}
 	return fmt.Sprintf("DELETE FROM %s WHERE timestamp_id < ? LIMIT %d", q, purgeChunk)
 }
