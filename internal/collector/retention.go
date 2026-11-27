@@ -17,7 +17,7 @@ const RetentionDelay = 10 * time.Minute
 // Retention deletes the events older than hlstats_Options
 // gamewe_event_keep_days (0: nothing) once a day in the running collector,
 // RetentionDelay after the start and then every 24 hours, with the deletion
-// of gamewe db purge (database.Purge: chunks of 20,000 rows on MariaDB). It
+// of gamewe db purge (database.Purge: chunks of 20,000 rows). It
 // runs in its own goroutine, one run after the other, under the job lock;
 // the events keep being written meanwhile.
 type Retention struct {

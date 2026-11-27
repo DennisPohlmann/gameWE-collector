@@ -51,7 +51,9 @@ func TestMigrateMaintenance(t *testing.T) {
 	if n := count(t, db, "hlstats_Events_Frags"); n != 3 {
 		t.Errorf("the dry run deleted rows: %d frags", n)
 	}
+	purgeChunk = 1 // every row a chunk of its own: the loop of every dialect
 	done, err := Purge(ctx, db, before, false)
+	purgeChunk = 20_000
 	if err != nil {
 		t.Fatal(err)
 	}

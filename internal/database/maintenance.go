@@ -211,10 +211,22 @@ func PurgeTables(dialect string) ([]string, error) {
 	return out, nil
 }
 
-// purgeChunk is how many rows one DELETE removes on MariaDB, so that one
-// statement locks few rows (and a MyISAM table, before schema version 19,
-// only shortly) at a time.
-const purgeChunk = 20_000
+// purgeChunk is how many rows one DELETE removes, so that one statement
+// locks few rows (and a MyISAM table, before schema version 19, only
+// shortly) at a time and each chunk is a short transaction of its own.
+var purgeChunk int64 = 20_000 // a var for the tests
+
+// purgeStmt deletes up to purgeChunk events before ? from the table q
+// (quoted). PostgreSQL has no DELETE ... LIMIT: it picks the rows by ctid.
+func purgeStmt(dialect, q string) string {
+	switch dialect {
+	case schema.MSSQL:
+		return fmt.Sprintf("DELETE TOP (%d) FROM %s WHERE timestamp_id < ?", purgeChunk, q)
+	case schema.Postgres:
+		return fmt.Sprintf("DELETE FROM %s WHERE ctid IN (SELECT ctid FROM %s WHERE timestamp_id < ? LIMIT %d)", q, q, purgeChunk)
+	}
+	return fmt.Sprintf("DELETE FROM %s WHERE timestamp_id < ? LIMIT %d", q, purgeChunk)
+}
 
 // Purge deletes the events before before from PurgeTables (dry: only
 // counts them) and returns the rows per table. Players, their totals,
@@ -243,21 +255,16 @@ func Purge(ctx context.Context, db *DB, before time.Time, dry bool) ([]TableRows
 			continue
 		}
 		var total int64
+		stmt := purgeStmt(db.Type, q)
 		for {
-			stmt := "DELETE FROM " + q + " WHERE timestamp_id < ?"
-			switch db.Type {
-			case schema.MySQL:
-				stmt += fmt.Sprintf(" LIMIT %d", purgeChunk)
-			case schema.MSSQL:
-				stmt = fmt.Sprintf("DELETE TOP (%d) FROM %s WHERE timestamp_id < ?", purgeChunk, q)
-			}
 			res, err := db.ExecContext(ctx, db.Q(stmt), before.Unix())
 			if err != nil {
-				return out, fmt.Errorf("%s: %w", t, err)
+				// The chunks deleted before the error are gone: count them.
+				return append(out, TableRows{t, total}), fmt.Errorf("%s: %w", t, err)
 			}
 			n, _ := res.RowsAffected()
 			total += n
-			if db.Postgres() || n < purgeChunk { // PostgreSQL: one DELETE
+			if n < purgeChunk {
 				break
 			}
 		}
