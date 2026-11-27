@@ -21,6 +21,8 @@ type Retention struct {
 	Lock func(ctx context.Context) (release func(), err error)
 	Log  *slog.Logger
 	Now  func() time.Time // tests
+	// Loc is the zone of the days kept (the daily awards'); nil: the server's.
+	Loc *time.Location
 }
 
 // Once deletes the events older than gamewe_event_keep_days and logs the
@@ -36,7 +38,13 @@ func (r *Retention) Once(ctx context.Context) {
 		now = r.Now
 	}
 	start := now()
-	before := start.AddDate(0, 0, -days)
+	// Midnight N days back: today and N whole days stay, whatever ran first.
+	loc := r.Loc
+	if loc == nil {
+		loc = time.Local
+	}
+	y, m, d := start.In(loc).Date()
+	before := time.Date(y, m, d-days, 0, 0, 0, 0, loc)
 	release := func() {}
 	if r.Lock != nil {
 		var err error

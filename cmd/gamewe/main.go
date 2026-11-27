@@ -518,7 +518,7 @@ func runCmd(args []string) error {
 	daH, daM, _ := da.At()
 	jobLock := func(ctx context.Context) (func(), error) { return database.JobLock(ctx, db, time.Hour, nil) }
 	zoneLoc, _ := cfg.Location() // checked by config.Validate
-	retention := &collector.Retention{Set: set, Lock: jobLock, Log: log, Purge: func(ctx context.Context, before time.Time) (int64, error) {
+	retention := &collector.Retention{Set: set, Lock: jobLock, Log: log, Loc: daLoc, Purge: func(ctx context.Context, before time.Time) (int64, error) {
 		res, err := database.Purge(ctx, db, before, false)
 		var n int64
 		for _, r := range res {
