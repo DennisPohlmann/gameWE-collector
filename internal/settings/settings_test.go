@@ -254,3 +254,20 @@ func TestIsSecretKey(t *testing.T) {
 		}
 	}
 }
+
+func TestEventKeepDays(t *testing.T) {
+	for _, c := range []struct {
+		v    string
+		want int
+		warn bool
+	}{{"", 30, false}, {"0", 0, false}, {"7", 7, false}, {"365", 365, false}, {"6", 30, true}, {"1", 30, true}, {"-1", 30, true}, {"x", 30, true}} {
+		opts := map[string]string{}
+		if c.v != "" {
+			opts["gamewe_event_keep_days"] = c.v
+		}
+		s, warn := FromOptions(opts)
+		if s.EventKeepDays != c.want || (len(warn) > 0) != c.warn {
+			t.Errorf("%q: got %d %q, want %d (warning %v)", c.v, s.EventKeepDays, warn, c.want, c.warn)
+		}
+	}
+}

@@ -527,12 +527,20 @@ func runCmd(args []string) error {
 	}
 	go vacBlock.Run(ctx)
 	go newBanSync(cfg, store, set, log).Run(ctx)
+	go (&collector.Retention{Set: set, Lock: jobLock, Log: log, Purge: func(ctx context.Context, before time.Time) (int64, error) {
+		res, err := database.Purge(ctx, db, before, false)
+		var n int64
+		for _, r := range res {
+			n += r.Rows
+		}
+		return n, err
+	}}).Run(ctx)
 	log.Info("features", "rcon_status", rs.Enabled, "rcon_status_every", every.String(), "log_address", la.Enabled, "log_address_every", laEvery.String(),
 		"log_address_http", la.HTTP, "log_secret", ls.Enabled, "server_info", si.Enabled, "server_info_every", siEvery.String(),
 		"daily_awards", da.Enabled, "daily_awards_at", da.Time+" "+daLoc.String(), "cs2_hitgroups", cfg.Features.CS2Hitgroups.Enabled,
 		"inactive_players", ip.Enabled, "inactive_players_at", ip.Time+" "+ipLoc.String(),
 		"sourcebans", sb.Enabled, "sourcebans_every", sbEvery.String(), "sourcebans_url_set", set.Get().SourceBansURL != "",
-		"steam_api_key_set", set.Get().SteamAPIKey != "")
+		"steam_api_key_set", set.Get().SteamAPIKey != "", "event_keep_days", set.Get().EventKeepDays)
 
 	// Config, database and servers are fine; READY=1 once every input is
 	// open, so that systemctl start / restart report every failure before.

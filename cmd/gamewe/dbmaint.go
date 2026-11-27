@@ -22,9 +22,8 @@ import (
 	"gamewe-collector/internal/stats"
 )
 
-// MinPurgeDays is the smallest -older-than of gamewe db purge: the daily
-// awards and the last days' pages read the events.
-const MinPurgeDays = 7
+// MinPurgeDays is the smallest -older-than of gamewe db purge.
+const MinPurgeDays = settings.MinEventKeepDays
 
 // dbIO is where a maintenance command reads its confirmation and writes.
 type dbIO struct {

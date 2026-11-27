@@ -2264,6 +2264,7 @@ INSERT INTO hlstats_Options (keyname, value) SELECT * FROM (VALUES
   (N'gamewe_player_reset_cooldown', N'24'),
   (N'gamewe_console_events', N'0'),
   (N'gamewe_global_chat', N'0'),
+  (N'gamewe_event_keep_days', N'30'),
   (N'gamewe_sourcebans_url', N''),
   (N'gamewe_heartbeat', N'0')
 ) AS v (keyname, value) WHERE NOT EXISTS (SELECT 1 FROM hlstats_Options t WHERE (t.keyname = v.keyname));
