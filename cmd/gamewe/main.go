@@ -518,7 +518,15 @@ func runCmd(args []string) error {
 	daH, daM, _ := da.At()
 	jobLock := func(ctx context.Context) (func(), error) { return database.JobLock(ctx, db, time.Hour, nil) }
 	zoneLoc, _ := cfg.Location() // checked by config.Validate
-	go (&collector.Jobs{Store: store, Hub: hub, Log: log, Lock: jobLock, Version: version.Version, Runtime: localrun.Runtime(), Zone: zoneLoc,
+	retention := &collector.Retention{Set: set, Lock: jobLock, Log: log, Purge: func(ctx context.Context, before time.Time) (int64, error) {
+		res, err := database.Purge(ctx, db, before, false)
+		var n int64
+		for _, r := range res {
+			n += r.Rows
+		}
+		return n, err
+	}}
+	go (&collector.Jobs{Store: store, Hub: hub, Log: log, Lock: jobLock, Retention: retention, Version: version.Version, Runtime: localrun.Runtime(), Zone: zoneLoc,
 		ResetClock: cfg.Features.ScheduledResets.Time, UpdateCheck: cfg.Features.UpdateCheck.Enabled && !updateCheckOff(),
 		Inactive: collector.InactiveConfig{Enabled: ip.Enabled, At: collector.Schedule{Loc: ipLoc, Hour: ipH, Minute: ipM}},
 		Awards:   collector.AwardsConfig{Enabled: da.Enabled, At: collector.Schedule{Loc: daLoc, Hour: daH, Minute: daM}}}).Run(ctx)
@@ -527,14 +535,6 @@ func runCmd(args []string) error {
 	}
 	go vacBlock.Run(ctx)
 	go newBanSync(cfg, store, set, log).Run(ctx)
-	go (&collector.Retention{Set: set, Lock: jobLock, Log: log, Purge: func(ctx context.Context, before time.Time) (int64, error) {
-		res, err := database.Purge(ctx, db, before, false)
-		var n int64
-		for _, r := range res {
-			n += r.Rows
-		}
-		return n, err
-	}}).Run(ctx)
 	log.Info("features", "rcon_status", rs.Enabled, "rcon_status_every", every.String(), "log_address", la.Enabled, "log_address_every", laEvery.String(),
 		"log_address_http", la.HTTP, "log_secret", ls.Enabled, "server_info", si.Enabled, "server_info_every", siEvery.String(),
 		"daily_awards", da.Enabled, "daily_awards_at", da.Time+" "+daLoc.String(), "cs2_hitgroups", cfg.Features.CS2Hitgroups.Enabled,

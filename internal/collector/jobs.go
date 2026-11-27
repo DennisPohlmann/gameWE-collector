@@ -35,6 +35,9 @@ type Jobs struct {
 	Now      func() time.Time // tests
 	Inactive InactiveConfig
 	Awards   AwardsConfig
+	// Retention deletes the old events every night at the time of the
+	// daily awards (Awards.At, also with them off), after them; nil: never.
+	Retention *Retention
 	// Version is written to hlstats_Options with the first heartbeat
 	// (stats.VersionKey); empty: not written (tests). Runtime goes with it
 	// (stats.RuntimeKey: localrun.Runtime, "" on the host).
@@ -62,6 +65,7 @@ type Jobs struct {
 	lastPrune    time.Time
 	lastInactive time.Time
 	lastAwards   time.Time
+	lastPurge    time.Time
 	lastUpdates  time.Time
 	written      map[string]string // plan keys as last written
 	// scheduled: QueueScheduled ran before (its jobs are no longer queued
@@ -98,6 +102,7 @@ func (j *Jobs) now() time.Time {
 // the wait for the job lock) does not make the collector look stopped.
 func (j *Jobs) Run(ctx context.Context) {
 	j.lastInactive = j.now() // the first move at the next daily time, not at start
+	j.lastPurge = j.now()    // the same for the old events
 	go j.beatLoop(ctx)
 	if err := j.Recover(ctx); err != nil {
 		j.Log.Error("jobs: recovering running jobs failed", "err", err)
@@ -107,6 +112,10 @@ func (j *Jobs) Run(ctx context.Context) {
 	for {
 		if err := j.Poll(ctx); err != nil && ctx.Err() == nil {
 			j.Log.Error("jobs", "err", err)
+		}
+		// After the Poll that queued and ran the daily awards.
+		if j.purgeDue(j.now()) {
+			j.Retention.Once(ctx)
 		}
 		select {
 		case <-ctx.Done():
@@ -381,6 +390,19 @@ func (j *Jobs) inactiveDue(now time.Time) bool {
 		return false
 	}
 	j.lastInactive = now
+	return true
+}
+
+// purgeDue reports whether the nightly deletion of old events is due and
+// marks it done: once per daily time of the awards passed since the last.
+func (j *Jobs) purgeDue(now time.Time) bool {
+	if j.Retention == nil || j.Awards.At.Loc == nil {
+		return false
+	}
+	if run, _ := j.Awards.At.Last(now); !run.After(j.lastPurge) {
+		return false
+	}
+	j.lastPurge = now
 	return true
 }
 

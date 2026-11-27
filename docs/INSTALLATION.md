@@ -737,6 +737,18 @@ docker compose up -d                          # migrates at start; auto_migrate:
 
 `config.yaml` is never in the archive, so it is kept.
 
+**Update from 1.18 or older: events older than 30 days are deleted in the
+first night.** The collector now deletes the events older than
+`gamewe_event_keep_days` (`hlstats_Options`, default 30) every night after
+the daily awards, at `features.daily_awards.time` (default `00:00`)
+([CONFIG.md](CONFIG.md#settings-in-hlstats_options)). A database from before
+has no such key, so 30 applies: in the first night after the update all
+events older than 30 days (frags, chat,
+connects, actions, ...) are deleted for good; players, totals, rankings,
+awards and the history per day stay. To keep them, set the key before the
+update: `gamewe option set gamewe_event_keep_days 0` (off) or a larger number
+of days, or in the web admin once it shows the key.
+
 **Update to 1.7 (schema versions 24 and 25): together with the website 1.8.**
 Stop both, update the collector first (it migrates at start), then the website.
 

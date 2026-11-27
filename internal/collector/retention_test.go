@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -62,32 +61,29 @@ func TestRetentionErrors(t *testing.T) {
 	r.Once(context.Background())
 }
 
-// Run purges after the delay, then every interval, one run after the other,
-// and stops with ctx.
-func TestRetentionRun(t *testing.T) {
-	var runs, busy atomic.Int32
-	ctx, cancel := context.WithCancel(context.Background())
-	r, _ := retentionWith(30, func(context.Context, time.Time) (int64, error) {
-		if busy.Add(1) != 1 {
-			t.Error("two runs at the same time")
+// The deletion runs once per night at the time of the daily awards (also
+// with them off), not at the start, and not twice for the same night.
+func TestPurgeDue(t *testing.T) {
+	loc := time.UTC
+	start := time.Date(2026, 11, 27, 12, 0, 0, 0, loc)
+	j := &Jobs{Awards: AwardsConfig{At: Schedule{Loc: loc}}, Retention: &Retention{}, lastPurge: start}
+	for _, c := range []struct {
+		at   time.Time
+		want bool
+	}{
+		{start.Add(time.Hour), false},                    // the same day: not at start
+		{time.Date(2026, 11, 28, 0, 0, 5, 0, loc), true}, // the night
+		{time.Date(2026, 11, 28, 0, 0, 15, 0, loc), false},
+		{time.Date(2026, 11, 28, 23, 0, 0, 0, loc), false},
+		{time.Date(2026, 11, 30, 3, 0, 0, 0, loc), true}, // stopped over a night: once
+		{time.Date(2026, 11, 30, 4, 0, 0, 0, loc), false},
+	} {
+		if got := j.purgeDue(c.at); got != c.want {
+			t.Errorf("%v: due %v, want %v", c.at, got, c.want)
 		}
-		time.Sleep(2 * time.Millisecond)
-		busy.Add(-1)
-		if runs.Add(1) == 3 {
-			cancel()
-		}
-		return 0, nil
-	})
-	r.Lock = nil
-	r.delay, r.every = time.Millisecond, time.Millisecond
-	done := make(chan struct{})
-	go func() { r.Run(ctx); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Run did not stop")
 	}
-	if n := runs.Load(); n != 3 {
-		t.Errorf("%d runs, want 3", n)
+	j.Retention = nil
+	if j.purgeDue(time.Date(2026, 12, 5, 0, 1, 0, 0, loc)) {
+		t.Error("due without Retention")
 	}
 }

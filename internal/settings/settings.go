@@ -69,11 +69,6 @@ type Settings struct {
 	SiteURL string
 }
 
-// MinEventKeepDays is the smallest gamewe_event_keep_days (and -older-than
-// of gamewe db purge): the daily awards and the last days' pages read the
-// events.
-const MinEventKeepDays = 7
-
 // DefaultGeoIPDB is where the collector looks for the GeoIP city database.
 const DefaultGeoIPDB = "/var/lib/gamewe/GeoLite2-City.mmdb"
 
@@ -202,7 +197,7 @@ func Keys() []Key {
 		{"gamewe_player_reset_cooldown", strconv.Itoa(d.ResetCooldown), "hours before a player may reset the own stats again (0 = no wait)"},
 		{"gamewe_console_events", b(d.ConsoleEvents), "1 = tell the involved players in their console the points of every kill and action (players switch it off with gamewe_display 0)"},
 		{"gamewe_global_chat", b(d.GlobalChat), "1 = announce player and team actions with points in the chat (players switch it off with gamewe_chat 0)"},
-		{"gamewe_event_keep_days", strconv.Itoa(d.EventKeepDays), fmt.Sprintf("days the events (hlstats_Events_* with a time) are kept: the running collector deletes older ones once a day, as gamewe db purge -older-than does; at least %d, 0 = off", MinEventKeepDays)},
+		{"gamewe_event_keep_days", strconv.Itoa(d.EventKeepDays), "whole days the events (hlstats_Events_* with a time) are kept: the running collector deletes older ones every night after the daily awards, as gamewe db purge -older-than does; 0 = off"},
 	}
 	return keys
 }
@@ -421,14 +416,7 @@ func FromOptions(opts map[string]string) (Settings, []string) {
 	num("gamewe_player_reset_cooldown", &s.ResetCooldown, 0)
 	flag("gamewe_console_events", &s.ConsoleEvents)
 	flag("gamewe_global_chat", &s.GlobalChat)
-	// 1 to 6 days are refused as by gamewe db purge, keeping the default
-	// (more events stay, not fewer).
-	keep := s.EventKeepDays
-	num("gamewe_event_keep_days", &s.EventKeepDays, 0)
-	if s.EventKeepDays > 0 && s.EventKeepDays < MinEventKeepDays {
-		warn = append(warn, fmt.Sprintf("hlstats_Options gamewe_event_keep_days = %d is invalid (0 = off or at least %d), using %d", s.EventKeepDays, MinEventKeepDays, keep))
-		s.EventKeepDays = keep
-	}
+	num("gamewe_event_keep_days", &s.EventKeepDays, 0) // 0 = off
 	s.SiteURL = strings.TrimSpace(opts["gamewe_site_url"])
 	if v, ok := opts["gamewe_geoip_db"]; ok {
 		s.GeoIPDB = strings.TrimSpace(v)

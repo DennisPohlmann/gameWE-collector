@@ -260,7 +260,7 @@ func TestEventKeepDays(t *testing.T) {
 		v    string
 		want int
 		warn bool
-	}{{"", 30, false}, {"0", 0, false}, {"7", 7, false}, {"365", 365, false}, {"6", 30, true}, {"1", 30, true}, {"-1", 30, true}, {"x", 30, true}} {
+	}{{"", 30, false}, {"0", 0, false}, {"1", 1, false}, {"7", 7, false}, {"365", 365, false}, {"-1", 30, true}, {"x", 30, true}, {"1.5", 30, true}} {
 		opts := map[string]string{}
 		if c.v != "" {
 			opts["gamewe_event_keep_days"] = c.v

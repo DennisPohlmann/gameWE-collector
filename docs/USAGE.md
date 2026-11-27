@@ -475,7 +475,7 @@ asks first, `--dry-run` shows what it would do, `--force` does not ask):
 | delete a player's data, queued by the web admin (level 100, for erasure requests): pauses the ranking's servers; a kill shared with another player goes too, that player's totals stay; whoever plays again is recorded anew; a player id belongs to one ranking, so whoever plays in three rankings needs three jobs | every 10 s | `gamewe delete-player GAME PLAYER-ID --force` |
 | scheduled ranking reset with the hall of fame, when a period of a ranking's schedule has ended | checked every minute | `gamewe halloffame run GAME` ([below](#scheduled-resets-and-the-hall-of-fame)) |
 | delete finished jobs older than 30 days | hourly | part of `gamewe db purge -older-than DAYS` |
-| delete the events older than `gamewe_event_keep_days` (default 30, 0 = off; [CONFIG.md](CONFIG.md#settings-in-hlstats_options)): the 14 `hlstats_Events_*` tables with a time, in chunks of 20,000 rows, under the job lock; the deleted rows are logged | 10 min after the start, then every 24 h | `gamewe db purge -older-than DAYS` |
+| delete the events older than `gamewe_event_keep_days` (default 30, 0 = off; [CONFIG.md](CONFIG.md#settings-in-hlstats_options)): the 14 `hlstats_Events_*` tables with a time, in chunks of 20,000 rows, under the job lock; the deleted rows are logged | nightly at the time of the daily awards (`features.daily_awards.time`), after them; not at start | `gamewe db purge -older-than DAYS` |
 | server info `A2S_INFO` (`features.server_info`) | every 5 min | `gamewe serverinfo [-server ...]` |
 | log address (`features.log_address`) | every minute | `gamewe logaddress -add` |
 | GeoIP update (`geoip.auto_update`) | monthly | `gamewe geoip-update` |
