@@ -40,7 +40,7 @@ What this means for the import:
 - The database server for gameWE: MariaDB 11.4 or newer (MySQL 8 is not
   supported by the gameWE scripts). This guide does not cover PostgreSQL or SQL Server
   as the target.
-- Docker or Podman for the temporary MariaDB (any MariaDB 10.6+ that you can
+- Docker or Podman for the temporary MariaDB (any MariaDB 10.11+ that you can
   copy files into works too).
 - Free disk space: about three times the unpacked size of the ZIP.
 - The gameWE collector package (`schema/init/` and the `gamewe` binary), see
