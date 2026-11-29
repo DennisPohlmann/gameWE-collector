@@ -167,9 +167,11 @@ SELECT serverId, address, port, game, name FROM hlstats_Servers;
 - Set the RCON password of every server in the web admin, or with
   `gamewe server set <id> -rcon-password-file <file>` ([INSTALLATION.md](INSTALLATION.md), section D).
 - `hlstats_Users` holds the gameME web logins with MD5 passwords. The gameWE
-  web accepts them and replaces them with scrypt at the next sign-in. Better:
-  delete them (`DELETE FROM hlstats_Users;`) and create your own login with
-  `npm run create-admin -- <name>` in the web frontend.
+  web signs in only with scrypt hashes, so these logins do not work. Delete
+  them (`DELETE FROM hlstats_Users;`) and create your own login with
+  `npm run create-admin -- <name>` in the web frontend, or give a kept one a
+  new password the same way (or with the SQL in [web USAGE.md](https://github.com/DennisPohlmann/gameWE-web/blob/main/docs/USAGE.md#admin-area)). The ones that
+  still need it: `SELECT username FROM hlstats_Users WHERE password NOT LIKE 'scrypt$%';`
 
 Optional: the events of gameME have no `server_id` (it is 0, so the web shows
 them per game but not per server). For games with exactly one server, it can

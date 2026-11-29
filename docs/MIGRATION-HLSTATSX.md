@@ -210,9 +210,11 @@ SELECT serverId, address, port, game, name, rcon_password <> '' AS has_rcon FROM
 - Check `realgame` against [GAMES.md](GAMES.md); gameWE supports the games
   listed there. Rankings of other games (CE knew many mods) stay in the
   database but are not collected.
-- Admin logins (`hlstats_Users`) are copied. The gameWE web accepts the CE
-  MD5 passwords and replaces them with scrypt at the next sign-in. Create new
-  ones with `npm run create-admin -- <name>` in the web frontend.
+- Admin logins (`hlstats_Users`) are copied, but their CE MD5 passwords do
+  not sign in: the gameWE web accepts only scrypt hashes. Give each login you
+  keep a new password with `npm run create-admin -- <name>` in the web
+  frontend (or with the SQL in [web USAGE.md](https://github.com/DennisPohlmann/gameWE-web/blob/main/docs/USAGE.md#admin-area)). The ones that still need it:
+  `SELECT username FROM hlstats_Users WHERE password NOT LIKE 'scrypt$%';`
 - CE's settings (`hlstats_Options`) are not copied. Set the gameWE settings in
   the web admin or with `gamewe option set` ([CONFIG.md](CONFIG.md)), e.g. the
   site name and `gamewe_start_skill`.
