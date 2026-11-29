@@ -23,6 +23,10 @@ variant are listed in [PostgreSQL](#postgresql) at the end.
   for the production data (e.g. 1729343366 = 2024-10-19). There is no timestamps
   table. Rows are **not** stored strictly in time order (several servers write
   in parallel), so always sort by `timestamp_id` and never by row order.
+  The running collector deletes the rows older than `gamewe_event_keep_days`
+  whole days (default 30, 0 = off) every night after the daily awards
+  ([CONFIG.md](CONFIG.md#settings-in-hlstats_options)), so these tables only
+  reach back that far; `hlstats_Events_Locations` (no time) stays.
 - **`game_id`** is `hlstats_Games.id`. **`game`** (char) is `hlstats_Games.code`.
   Both come from the server's `hlstats_Servers.game`.
 - **`map`** in the event tables is `hlstats_Maps.id` of the map running on the
