@@ -745,9 +745,12 @@ the daily awards, at `features.daily_awards.time` (default `00:00`)
 has no such key, so 30 applies: in the first night after the update all
 events older than 30 days (frags, chat,
 connects, actions, ...) are deleted for good; players, totals, rankings,
-awards and the history per day stay. To keep them, set the key before the
-update: `gamewe option set gamewe_event_keep_days 0` (off) or a larger number
-of days, or in the web admin once it shows the key.
+awards and the history per day stay. To keep them, set the key to `0` (off)
+or a larger number of days before that first night: with the new collector
+before you start it (`gamewe option set gamewe_event_keep_days 0`), or in
+the web admin (Settings → Services → Recording, web 1.25.0 or newer; the
+running collector reads it within a minute). The collector 1.18 or older
+does not know the key yet and refuses to set it.
 
 **Update to 1.7 (schema versions 24 and 25): together with the website 1.8.**
 Stop both, update the collector first (it migrates at start), then the website.
