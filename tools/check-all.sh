@@ -36,7 +36,7 @@ if [ -n "${GAMEWE_WEB_SRC:-}" ]; then
   step "web keys ($GAMEWE_WEB_SRC)"
   gorun test -count=1 -run TestWebSourceKeys ./internal/settings
 fi
-step "govulncheck";   gorun run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+step "govulncheck";   gorun run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 step "actionlint";    gorun run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 step "helm chart"
 if command -v helm >/dev/null; then
