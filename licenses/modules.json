@@ -100,18 +100,9 @@
     ]
   },
   {
-    "path": "github.com/oschwald/maxminddb-golang",
-    "version": "v1.13.1",
-    "scope": "binary",
-    "license": "ISC",
-    "files": [
-      "LICENSE"
-    ]
-  },
-  {
     "path": "github.com/oschwald/maxminddb-golang/v2",
     "version": "v2.9.1",
-    "scope": "test",
+    "scope": "binary",
     "license": "ISC",
     "files": [
       "LICENSE"

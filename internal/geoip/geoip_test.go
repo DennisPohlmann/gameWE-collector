@@ -72,6 +72,28 @@ func TestLookup(t *testing.T) {
 	if _, ok := d.Lookup(path, netip.MustParseAddr("::ffff:203.0.113.1")); !ok {
 		t.Error("IPv4-mapped address not found")
 	}
+	if _, ok := d.Lookup(path, netip.MustParseAddr("2001:db8::1")); ok {
+		t.Error("an unknown IPv6 address has a location")
+	}
+	if _, ok := d.Lookup(path, netip.Addr{}); ok {
+		t.Error("an invalid address has a location")
+	}
+}
+
+// A file that is not a database gives no location, like a missing one.
+func TestCorruptDatabase(t *testing.T) {
+	var buf bytes.Buffer
+	d := New(slog.New(slog.NewTextHandler(&buf, nil)))
+	path := filepath.Join(t.TempDir(), "bad.mmdb")
+	if err := os.WriteFile(path, []byte("not a database"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := d.Lookup(path, netip.MustParseAddr("203.0.113.136")); ok {
+		t.Error("location from a corrupt file")
+	}
+	if !strings.Contains(buf.String(), "GeoIP database not available") {
+		t.Errorf("no warning:\n%s", buf.String())
+	}
 }
 
 func TestMissingDatabase(t *testing.T) {

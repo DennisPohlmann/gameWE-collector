@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/oschwald/maxminddb-golang"
+	"github.com/oschwald/maxminddb-golang/v2"
 
 	"gamewe-collector/internal/config"
 )
@@ -22,5 +22,5 @@ func open(path string) (*maxminddb.Reader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return maxminddb.FromBytes(b)
+	return maxminddb.OpenBytes(b)
 }

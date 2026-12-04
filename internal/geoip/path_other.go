@@ -4,7 +4,7 @@
 
 package geoip
 
-import "github.com/oschwald/maxminddb-golang"
+import "github.com/oschwald/maxminddb-golang/v2"
 
 // DefaultPath is the DB-IP City Lite database, shipped in the packages
 // and updated monthly there (the service's state directory).

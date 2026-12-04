@@ -6,14 +6,13 @@ package geoip
 
 import (
 	"log/slog"
-	"net"
 	"net/netip"
 	"os"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/oschwald/maxminddb-golang"
+	"github.com/oschwald/maxminddb-golang/v2"
 
 	"gamewe-collector/internal/stats"
 )
@@ -116,7 +115,7 @@ func (d *DB) Lookup(path string, ip netip.Addr) (loc stats.Location, ok bool) {
 		return loc, false
 	}
 	var rec record
-	if err := r.Lookup(net.IP(ip.Unmap().AsSlice()), &rec); err != nil {
+	if res := r.Lookup(ip.Unmap()); !res.Found() || res.Decode(&rec) != nil {
 		return loc, false
 	}
 	if rec.Country.ISOCode == "" && rec.Location.Latitude == 0 && rec.Location.Longitude == 0 {
