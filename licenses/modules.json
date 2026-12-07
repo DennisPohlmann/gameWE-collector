@@ -138,7 +138,7 @@
   },
   {
     "path": "golang.org/x/crypto",
-    "version": "v0.59.0",
+    "version": "v0.60.0",
     "scope": "binary",
     "license": "BSD-3-Clause",
     "files": [
