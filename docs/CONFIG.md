@@ -379,7 +379,8 @@ seed only adds missing keys and never changes values that are already set.
 | `gamewe_next_reset_<game>` | – | **written by the collector** every minute when it changes: the end of the running period of the ranking's reset schedule (Unix time), the time of its next scheduled reset; not written for templates (rankings without servers); stays when the schedule is switched off or the ranking becomes a template (the web admin then ignores it) |
 
 The other `gamewe_*` keys the web admin writes are settings of the web frontend
-(`gamewe_page_size`, site, header, SEO, map (including the satellite view
+(`gamewe_page_size`, site, header, SEO, API (`gamewe_api_enabled`, `gamewe_api_open`,
+`gamewe_mcp_enabled`), map (including the satellite view
 and the CARTO and Esri keys), voice, TeamSpeak and Ventrilo settings, the operator's
 details of the privacy page `gamewe_privacy_*`, the header links
 `gamewe_link_<n>`, the switch that shows the TeamSpeak password
