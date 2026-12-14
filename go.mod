@@ -9,7 +9,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/maxmind/mmdbwriter v1.2.0
 	github.com/microsoft/go-mssqldb v1.12.0
-	github.com/oschwald/maxminddb-golang/v2 v2.9.1
+	github.com/oschwald/maxminddb-golang/v2 v2.10.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/sys v0.51.0
 )
