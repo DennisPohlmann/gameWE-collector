@@ -187,7 +187,10 @@ Example, a new column `hlstats_Servers.log_secret`:
 ## Releases
 
 Releases are made by [semantic-release](https://semantic-release.gitbook.io/)
-(`.releaserc.json`) in the same workflow; nobody tags by hand. Pushing to
+(`.releaserc.json`) in the same workflow; nobody tags by hand. The workflow
+runs its engine `@semantic-release/core` with the plugins of `.releaserc.json`
+through `tools/release/release.mjs` (node >= 26.13; outside CI it only does a
+dry run: `npm ci --prefix tools/release && node tools/release/release.mjs`). Pushing to
 `main` does not release: a release is started by hand on `main`, in GitHub
 under Actions → build → Run workflow with `release` ticked, or with
 `gh workflow run build.yml --ref main -f release=true`. Run the `release-security-gate` skill

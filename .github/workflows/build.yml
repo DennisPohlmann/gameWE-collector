@@ -345,10 +345,11 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-        # semantic-release and its plugins as pinned in tools/release/package-lock.json
+        # @semantic-release/core and its plugins as pinned in
+        # tools/release/package-lock.json; they need node >= 26.13
         run: |
           npm ci --prefix tools/release --ignore-scripts --no-audit --no-fund
-          tools/release/node_modules/.bin/semantic-release
+          node tools/release/release.mjs
       # semantic-release exits 0 also when it made no release: no feat/fix
       # since the last tag, or main moved on while the checks ran. A run with
       # release ticked must not end green then.
