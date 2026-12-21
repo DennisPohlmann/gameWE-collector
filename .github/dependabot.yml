@@ -34,6 +34,24 @@ updates:
       actions:
         patterns: ["*"]
 
+  # Release tooling (tools/release): @semantic-release/core and its plugins,
+  # used only by the release run of the build workflow.
+  - package-ecosystem: npm
+    directory: /tools/release
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      release-tools:
+        patterns: ["*"]
+
   # Base images in the Dockerfile (golang, busybox, distroless), pinned by
   # digest: a new digest behind the same tag is a patch (Go, Debian), so they
   # are checked daily. No cooldown: it is measured from the last push of the
