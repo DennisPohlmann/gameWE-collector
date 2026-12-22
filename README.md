@@ -40,10 +40,22 @@ Current version: see `VERSION` and [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
-- Linux x86_64 (static binary), Windows x86_64 (zip with a Windows service,
+- Linux (static binary, systemd), FreeBSD (static binary), Windows (zip
+  with a Windows service,
   [INSTALLATION](docs/INSTALLATION.md#b2-windows-zip-native)), a container runtime (Docker / Podman) or
   Kubernetes with Helm (`charts/gamewe-collector`,
-  [INSTALLATION](docs/INSTALLATION.md#on-kubernetes-helm))
+  [INSTALLATION](docs/INSTALLATION.md#on-kubernetes-helm)), on these
+  platforms (no 32-bit builds, no macOS):
+
+  | System | CPU | Package | Container image |
+  |--------|-----|---------|-----------------|
+  | Linux | x86_64 (amd64) | `gamewe-collector-<version>-linux-amd64.tar.gz` | `linux/amd64` |
+  | Linux | ARM64 (arm64) | `gamewe-collector-<version>-linux-arm64.tar.gz` | `linux/arm64` |
+  | Linux | RISC-V 64 (riscv64) | `gamewe-collector-<version>-linux-riscv64.tar.gz` | `linux/riscv64` |
+  | FreeBSD | x86_64 (amd64) | `gamewe-collector-<version>-freebsd-amd64.tar.gz` (no service files) | - |
+  | Windows | x86_64 (amd64) | `gamewe-collector-<version>-windows-amd64.zip` | - |
+  | Windows | ARM64 (arm64) | `gamewe-collector-<version>-windows-arm64.zip` | - |
+
 - MariaDB 11.4 or 12.3, PostgreSQL 17 or 18, or SQL Server 2022 (tested in CI)
 - Game servers with a [supported game](#supported-games) that can send their
   logs to the collector (UDP; HTTP for Counter-Strike 2)
@@ -263,7 +275,8 @@ and the [web](https://github.com/DennisPohlmann/gameWE-web/blob/main/docs/INSTAL
 
 1. Install the collector as a container (`ghcr.io/dennispohlmann/gamewe-collector`,
    host network) or from the release archive
-   `gamewe-collector-<version>-linux-amd64.tar.gz` with systemd.
+   `gamewe-collector-<version>-linux-<cpu>.tar.gz` (`amd64`, `arm64` or
+   `riscv64`) with systemd.
 2. Create the database and its users with `schema/init/init-db.sh` (MariaDB)
    or `schema/postgres/init/init-db.sh` (PostgreSQL) or `schema/mssql/init/init-db.sh` (SQL Server).
 3. Put the database connection into `/etc/gamewe/collector/config.yaml`,
@@ -328,7 +341,8 @@ The release archive and the image carry the same files in
 
 ```bash
 make test vet     # tests and static checks
-make package      # dist/gamewe-collector-<version>-linux-amd64.tar.gz (+ .sha256)
+make package      # dist/gamewe-collector-<version>-linux-amd64.tar.gz (+ .sha256); ARCH=arm64|riscv64 for the others
+make packages     # every archive of a release (Linux, FreeBSD, Windows)
 ```
 
 Requirements, integration tests and the release process:

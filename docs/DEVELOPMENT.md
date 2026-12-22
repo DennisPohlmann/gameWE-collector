@@ -8,12 +8,23 @@ You need Go (version in `go.mod`, currently 1.27), `make` and GNU tar.
 
 ```bash
 make test vet                 # tests and static checks
-make build                    # build/linux-amd64/gamewe
-make package                  # dist/gamewe-collector-<version>-linux-amd64.tar.gz (+ .sha256)
-make package-windows          # dist/gamewe-collector-<version>-windows-amd64.zip (+ .sha256), needs zip
+make build                    # build/linux-amd64/gamewe (ARCH=arm64|riscv64: build/linux-<arch>/gamewe)
+make package                  # dist/gamewe-collector-<version>-linux-amd64.tar.gz (+ .sha256); ARCH=arm64|riscv64
+make package-freebsd          # dist/gamewe-collector-<version>-freebsd-amd64.tar.gz (+ .sha256), no systemd unit
+make package-windows          # dist/gamewe-collector-<version>-windows-amd64.zip (+ .sha256), needs zip; ARCH=arm64
+make packages                 # all six archives of a release
 make schema                   # after editing internal/schema/mysql/*.sql: regenerate internal/schema/postgres/ and mssql/
 make licenses                 # after a dependency change: license texts and licenses/modules.json, then THIRD-PARTY-LICENSES.md
-make docker                   # container image gamewe-collector:<version>
+make docker                   # container image gamewe-collector:<version> (the build machine's platform)
+```
+
+`ARCH` picks the CPU (default `amd64`); the GeoIP download (`make geoip`)
+always uses a binary for the build machine (`build/host/gamewe`). The image
+for another platform needs no emulation: the build stages run on the build
+machine and Go cross-compiles, the final stage only copies:
+
+```bash
+docker buildx build --platform linux/arm64 --build-arg VERSION=$(make -s version) -t gamewe-collector:arm64 .
 ```
 
 The version comes from a `v*` git tag on HEAD, otherwise from `VERSION`. The
@@ -22,15 +33,18 @@ builds and tests every push (any branch) and every pull request the way a
 release is built: the unit tests, govulncheck, actionlint, the integration
 tests against MariaDB 11.4 + PostgreSQL 17 and MariaDB 12.3 + PostgreSQL 18
 service containers (each with SQL Server 2022), the Helm chart (lint and `helm package`), go vet, the
-unit tests and one install/start/stop of the service on a Windows runner,
-the amd64 packages for Linux and Windows (kept as workflow artifacts for 7
-days) and the container image
-(Trivy scan). Only a push to `main` (and the weekly run) pushes the image to
+unit tests and one install/start/stop of the service on a Windows x86_64
+and a Windows ARM64 runner, go vet for the cross-built platforms
+(linux/arm64, linux/riscv64, freebsd/amd64, windows/arm64), all six packages
+(Linux amd64, arm64, riscv64, FreeBSD amd64, Windows amd64, arm64; kept as
+one workflow artifact for 7 days) and the container image for linux/amd64,
+linux/arm64 and linux/riscv64 (Trivy scan of each). Only a push to `main` (and the weekly run) pushes the image to
 `ghcr.io/dennispohlmann/gamewe-collector` with the tag `edge`; nothing else is
 published without a release run.
 
 Windows-only code sits in `*_windows.go` files (Linux and the rest: `*_other.go`,
-`//go:build !windows`): the default paths under `%ProgramData%`, the GeoIP
+`//go:build !windows`; the terminal checks of the prompts in
+`cmd/gamewe/term_unix.go` for Linux and FreeBSD): the default paths under `%ProgramData%`, the GeoIP
 file read into memory (a mapped file cannot be replaced there), the service
 (`cmd/gamewe/service_windows.go`, golang.org/x/sys/windows/svc) and the check
 for a running service instead of `/proc` and systemd. `GOOS=windows go vet ./...`

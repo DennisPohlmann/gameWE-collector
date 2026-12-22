@@ -5,11 +5,28 @@ Three ways to run the collector:
 - [A. Container](#a-container-docker--podman) (Docker / Podman, optional database in the same Compose project)
 - [B. Release archive](#b-release-archive-targz) (tar.gz with systemd)
 - [B2. Windows](#b2-windows-zip-native) (zip with a Windows service)
+- [B3. FreeBSD](#b3-freebsd-targz) (tar.gz, run with daemon(8))
 
 All need a database ([C](#c-database)) and game servers that send their logs
 to the collector ([D](#d-game-servers)). [E](#e-update) and
 [F](#f-uninstall) cover updates and removal, [G](#g-troubleshooting) the
 usual problems.
+
+**Platforms** (64-bit only; no 32-bit builds, no macOS). Every release has
+these archives (each with a `.sha256`), and the image is one multi-platform
+image, so `docker pull` takes the one for your machine:
+
+| System | CPU | Package | Container image |
+|--------|-----|---------|-----------------|
+| Linux | x86_64 (amd64) | `gamewe-collector-<version>-linux-amd64.tar.gz` ([B](#b-release-archive-targz)) | `linux/amd64` |
+| Linux | ARM64 (arm64) | `gamewe-collector-<version>-linux-arm64.tar.gz` ([B](#b-release-archive-targz)) | `linux/arm64` |
+| Linux | RISC-V 64 (riscv64) | `gamewe-collector-<version>-linux-riscv64.tar.gz` ([B](#b-release-archive-targz)) | `linux/riscv64` |
+| FreeBSD | x86_64 (amd64) | `gamewe-collector-<version>-freebsd-amd64.tar.gz` ([B3](#b3-freebsd-targz)) | - |
+| Windows | x86_64 (amd64) | `gamewe-collector-<version>-windows-amd64.zip` ([B2](#b2-windows-zip-native)) | - |
+| Windows | ARM64 (arm64) | `gamewe-collector-<version>-windows-arm64.zip` ([B2](#b2-windows-zip-native)) | - |
+
+The examples below use `amd64`; put in your CPU (`uname -m`: `x86_64` is
+`amd64`, `aarch64` is `arm64`, `riscv64` is `riscv64`).
 
 All addresses and passwords below are placeholders: `203.0.113.5` is the
 collector host, `198.51.100.7` a game server, `change-me` stands for your own
@@ -54,8 +71,10 @@ version, e.g. `0.1.0`, `<major>.<minor>` and `latest`; `edge` is the latest
 commit on `main`) contains the static binary (with the database schema built
 in), the docs and init scripts in `/opt/gamewe/collector/doc/` and the GeoIP
 database. It runs as the
-non-root user `nonroot` (uid 65532). Pull it with `docker pull`, or
-build it yourself: `make docker`.
+non-root user `nonroot` (uid 65532). It is built for `linux/amd64`,
+`linux/arm64` and `linux/riscv64`; `docker pull` picks your platform. Pull
+it, or build it yourself: `make docker` (for another platform:
+`docker buildx build --platform linux/arm64 ...`, docs/DEVELOPMENT.md).
 
 The shortest way, with a MariaDB container and the web on the same host
 (`docker run` commands and `docker-compose.quickstart.yml`):
@@ -234,8 +253,9 @@ is private, `helm registry login ghcr.io` first. All values:
 
 ## B. Release archive (tar.gz)
 
-The archive `gamewe-collector-<version>-linux-amd64.tar.gz` (Linux x86_64,
-static binary) is a tree for `/`:
+The archive `gamewe-collector-<version>-linux-<cpu>.tar.gz` (Linux x86_64
+`amd64`, ARM64 `arm64` or RISC-V 64 `riscv64`; static binary, no other
+difference) is a tree for `/`:
 
 ```
 etc/gamewe/collector/config.example.yaml        the config to copy to config.yaml (none is shipped: copying never overwrites yours)
@@ -369,15 +389,17 @@ that is not reachable yet is retried every 5 seconds.
 
 ## B2. Windows (zip, native)
 
-> **Not yet tested on a real Windows machine by hand.** CI builds the zip
-> and runs the unit tests on a Windows Server 2025 runner, and installs,
-> starts, stops and removes the service there once (without a database). A
+> **Not yet tested on a real Windows machine by hand.** CI builds the zips
+> and runs the unit tests on a Windows Server 2025 (x86_64) and a Windows 11
+> ARM64 runner, and installs, starts, stops and removes the service there
+> once (without a database). A
 > collector with a real database and game servers on Windows has not been
 > run yet. Docker Desktop or WSL2 with the container ([A](#a-container-docker--podman))
 > is the tried way on Windows.
 
-The archive `gamewe-collector-<version>-windows-amd64.zip` (Windows x86_64,
-Windows 10 / Server 2016 or newer) holds one folder:
+The archive `gamewe-collector-<version>-windows-<cpu>.zip` (`amd64` for
+x86_64, Windows 10 / Server 2016 or newer; `arm64` for Windows 11 on ARM)
+holds one folder:
 
 ```
 gamewe.exe                  the collector (the same commands as on Linux)
@@ -457,6 +479,40 @@ for the service. Check with `icacls "$conf\config.yaml"`.
 - Not on Windows: `sd_notify` (systemd), the check of the file modes of the
   config (`gamewe config test` warns about readable files on Linux only;
   Windows has ACLs, see `icacls` above).
+
+## B3. FreeBSD (tar.gz)
+
+> **Not tested on a real FreeBSD machine.** CI cross-builds the binary and
+> runs `go vet` for FreeBSD; the collector has not been run there yet.
+
+The archive `gamewe-collector-<version>-freebsd-amd64.tar.gz` (FreeBSD
+x86_64, static binary) is the tree of the Linux archive
+([B](#b-release-archive-targz)) without the systemd unit: the same paths
+under `/etc/gamewe/collector`, `/opt/gamewe/collector` and
+`/var/lib/gamewe/collector`. As root:
+
+```sh
+sha256 -c "$(cut -d' ' -f1 gamewe-collector-0.1.0-freebsd-amd64.tar.gz.sha256)" gamewe-collector-0.1.0-freebsd-amd64.tar.gz
+mkdir gamewe && tar -xzf gamewe-collector-0.1.0-freebsd-amd64.tar.gz -C gamewe && cd gamewe
+cp -R etc opt / && cp -Rn var /
+pw useradd gamewe -d /nonexistent -s /usr/sbin/nologin -c "gameWE collector"
+cp -n /etc/gamewe/collector/config.example.yaml /etc/gamewe/collector/config.yaml
+chown root:gamewe /etc/gamewe/collector /etc/gamewe/collector/config.yaml
+chmod 750 /etc/gamewe/collector && chmod 640 /etc/gamewe/collector/config.yaml
+chown -R gamewe:gamewe /var/lib/gamewe
+```
+
+Then the database ([C](#c-database)) and `gamewe check`, as on Linux. No rc.d
+script is shipped; daemon(8) runs the collector as `gamewe`, restarts it
+and sends its log to syslog:
+
+```sh
+daemon -u gamewe -r -S -T gamewe-collector /opt/gamewe/collector/bin/gamewe run -config /etc/gamewe/collector/config.yaml
+```
+
+Put that line into your own rc.d script (or `/etc/rc.local`) to start it at
+boot. Not on FreeBSD: `sd_notify` (systemd). An update is the same as on
+Linux ([E](#e-update)): stop the daemon, copy `opt` again, start it.
 
 ## C. Database
 
@@ -723,7 +779,7 @@ mariadb-dump -u root -p --single-transaction --routines gamewe > gamewe-before-u
 
 # archive
 systemctl stop gamewe-collector
-mkdir gamewe && tar -xzf gamewe-collector-<version>-linux-amd64.tar.gz -C gamewe && cd gamewe
+mkdir gamewe && tar -xzf gamewe-collector-<version>-linux-<cpu>.tar.gz -C gamewe && cd gamewe   # <cpu>: amd64, arm64, riscv64
 cp -r etc opt / && cp -rn var / && chown -R gamewe:gamewe /var/lib/gamewe
 sudo -u gamewe /opt/gamewe/collector/bin/gamewe db migrate -n   # optional: the plan (exit code 2: migration pending)
 systemctl daemon-reload && systemctl start gamewe-collector      # migrates at start
