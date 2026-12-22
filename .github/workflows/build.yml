@@ -2,9 +2,10 @@ name: build
 
 # Every push (any branch) and every pull request runs the tests (unit,
 # integration against MariaDB, PostgreSQL and SQL Server), scans the image with Trivy and
-# builds everything a release ships: the packages for Linux (tar.gz) and
-# Windows (zip, after the Windows tests; workflow artifacts for 7 days), the
-# Helm chart (helm package) and the image. A push to main also
+# builds everything a release ships: the packages for Linux amd64, arm64 and
+# riscv64 and FreeBSD amd64 (tar.gz) and Windows amd64 and arm64 (zip, after
+# the Windows tests; workflow artifacts for 7 days), the Helm chart (helm
+# package) and the image for linux/amd64, linux/arm64 and linux/riscv64. A push to main also
 # publishes the image as ghcr.io/dennispohlmann/gamewe-collector:edge, and so
 # does the weekly run (schedule), to take in base image updates. Nothing else
 # is published then: no tag, no GitHub release, no semantic-release.
@@ -56,6 +57,11 @@ jobs:
           go-version-file: go.mod
       - name: go vet
         run: go vet ./...
+      - name: go vet (the other packaged platforms)
+        run: |
+          for t in linux/arm64 linux/riscv64 freebsd/amd64 windows/arm64; do
+            GOOS=${t%/*} GOARCH=${t#*/} go vet ./... || exit 1
+          done
       - name: go test
         run: go test ./...
       # The web's gamewe_* option keys must be known to the collector
@@ -86,12 +92,17 @@ jobs:
           helm template gamewe charts/gamewe-collector --set existingSecret=x --set hostNetwork=false --set service.http.enabled=true > /dev/null
           helm package charts/gamewe-collector --destination "$RUNNER_TEMP/chart"
 
-  # Windows: go vet and the unit tests on a real Windows, then the service
-  # once (install, start, its log, stop, uninstall) with the example config:
-  # it starts, reads the config as its virtual account, logs and stops
-  # again on the missing database. The zip is only built when this passed.
+  # Windows (x86_64 and ARM64): go vet and the unit tests on a real Windows,
+  # then the service once (install, start, its log, stop, uninstall) with
+  # the example config: it starts, reads the config as its virtual account,
+  # logs and stops again on the missing database. The zips are only built
+  # when this passed.
   windows:
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
@@ -289,11 +300,17 @@ jobs:
           done
           [ "$before" = "$(rows)" ] || { echo "the rows of the hlstats_ tables changed"; exit 1; }
 
-  # Builds the image without pushing it and scans it: HIGH or CRITICAL
-  # vulnerabilities that have a fix fail, and so do HIGH or CRITICAL
-  # misconfigurations of the Dockerfile. Findings accepted on purpose go into
-  # .trivyignore with a reason and an expiry date.
+  # Builds the image for each platform without pushing it and scans it: HIGH
+  # or CRITICAL vulnerabilities that have a fix fail, and so do HIGH or
+  # CRITICAL misconfigurations of the Dockerfile. Findings accepted on
+  # purpose go into .trivyignore with a reason and an expiry date. The
+  # final stage only copies (Go cross-compiles), so no emulation is needed.
   image-scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64, linux/riscv64]
+    name: image-scan (${{ matrix.platform }})
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -309,7 +326,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           load: true
           tags: gamewe-collector:scan
       - name: scan the image
@@ -377,20 +394,14 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
-      - name: make package package-windows
-        run: make package package-windows
+      - name: make packages
+        run: make packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: gamewe-collector-linux-amd64
+          name: gamewe-collector-packages
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: gamewe-collector-windows-amd64
-          path: |
             dist/*.zip
             dist/*.zip.sha256
           if-no-files-found: error
@@ -483,7 +494,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64,linux/riscv64
           push: ${{ env.PUBLISH == 'true' }}
           sbom: ${{ env.PUBLISH == 'true' }}
           provenance: ${{ env.PUBLISH == 'true' && 'mode=max' || 'false' }}
