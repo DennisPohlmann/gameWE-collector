@@ -18,7 +18,7 @@ func TestMakefileForce(t *testing.T) {
 		t.Fatal(err)
 	}
 	reads := map[string]bool{"version": true, "check": true, "status": true, "config": true, "help": true}
-	run := regexp.MustCompile(`^\t@?\$\(BIN\)\s+(\S+)(.*)`) // a recipe line that runs the binary
+	run := regexp.MustCompile(`^\t@?\$\((?:HOST_)?BIN\)\s+(\S+)(.*)`) // a recipe line that runs the binary
 	found := 0
 	for _, line := range strings.Split(string(data), "\n") {
 		m := run.FindStringSubmatch(line)
@@ -31,6 +31,6 @@ func TestMakefileForce(t *testing.T) {
 		}
 	}
 	if found == 0 {
-		t.Error("no $(BIN) command found in the Makefile")
+		t.Error("no $(HOST_BIN) or $(BIN) command found in the Makefile")
 	}
 }

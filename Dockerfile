@@ -5,17 +5,20 @@
 # image at /var/lib/gamewe/collector, where the collector also updates it
 # monthly (the volume /var/lib/gamewe, owned by nonroot, uid 65532).
 # Every base image is pinned by digest; Dependabot proposes new digests.
+# Multi-arch (linux/amd64, arm64, riscv64): build and dirs run on the build
+# machine (Go cross-compiles), the final stage only copies, so no emulation.
 
-FROM busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 AS dirs
+FROM --platform=$BUILDPLATFORM busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 AS dirs
 RUN mkdir -p /out/var/lib/gamewe/collector
 
-FROM golang:1.27@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
+FROM --platform=$BUILDPLATFORM golang:1.27@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
       -ldflags "-s -w -X gamewe-collector/internal/version.Version=${VERSION}" \
       -o /out/gamewe ./cmd/gamewe
 
