@@ -38,8 +38,16 @@ jobs:
           for tag in latest edge; do
             trivy image --scanners vuln --ignore-unfixed \
               --format sarif --output "trivy-$tag.sarif" "$IMAGE:$tag"
-            trivy image --skip-db-update --scanners vuln --ignore-unfixed \
-              --severity HIGH,CRITICAL --format json --output "fixable-$tag.json" "$IMAGE:$tag"
+            # the issue covers every platform of the image (the SARIF the runner's)
+            for arch in amd64 arm64 riscv64; do
+              trivy image --skip-db-update --scanners vuln --ignore-unfixed --platform "linux/$arch" \
+                --severity HIGH,CRITICAL --format json --output "fixable-$tag-$arch.json" "$IMAGE:$tag" || {
+                # images released before the multi-arch build have amd64 only
+                [ "$arch" != amd64 ] || exit 1
+                echo "::warning title=image scan::$IMAGE:$tag has no linux/$arch (or its scan failed)"
+                echo '{}' > "fixable-$tag-$arch.json"
+              }
+            done
           done
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
@@ -54,11 +62,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          rows=$(for tag in latest edge; do
-            jq -r --arg tag "$tag" '.Results[]? | .Vulnerabilities[]? |
+          rows=$(for tag in latest edge; do for arch in amd64 arm64 riscv64; do
+            jq -r --arg tag "$tag $arch" '.Results[]? | .Vulnerabilities[]? |
               "| \($tag) | \(.PkgName) | [\(.VulnerabilityID)](\(.PrimaryURL // "")) | \(.Severity) | \(.InstalledVersion) | \(.FixedVersion) |"' \
-              "fixable-$tag.json"
-          done | sort -u)
+              "fixable-$tag-$arch.json"
+          done; done | sort -u)
           open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label security \
             --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
           if [ -z "$rows" ]; then
@@ -71,7 +79,7 @@ jobs:
           {
             echo "The nightly Trivy scan of \`$IMAGE\` found vulnerabilities rated HIGH or CRITICAL that have a fixed version ([run]($RUN_URL), $(date -u +%F))."
             echo
-            echo "| Tag | Package | Vulnerability | Severity | Installed | Fixed in |"
+            echo "| Tag, platform | Package | Vulnerability | Severity | Installed | Fixed in |"
             echo "| --- | --- | --- | --- | --- | --- |"
             echo "$rows"
             echo
