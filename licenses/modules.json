@@ -64,7 +64,7 @@
   },
   {
     "path": "github.com/jackc/pgx/v5",
-    "version": "v5.13.0",
+    "version": "v5.14.0",
     "scope": "binary",
     "license": "MIT",
     "files": [
@@ -101,7 +101,7 @@
   },
   {
     "path": "github.com/oschwald/maxminddb-golang/v2",
-    "version": "v2.10.0",
+    "version": "v2.10.1",
     "scope": "binary",
     "license": "ISC",
     "files": [
